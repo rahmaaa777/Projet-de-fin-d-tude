@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>UniAsset - Gestion d'inventaire universitaire</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="style.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+</head>
+<body>
+
+<!-- ========== SPLASH SCREEN ========== -->
+<div class="page on" id="splash">
+  <div class="sp-grid"></div>
+  <div class="sp-center">
+    <div class="sp-logo-row">
+      <div class="logo-bars xl">
+        <div class="lb-col"><div class="lb-sq a"></div><div class="lb-sq b"></div></div>
+        <div class="lb-col"><div class="lb-sq c"></div><div class="lb-sq d"></div></div>
+        <div class="lb-col"><div class="lb-sq e"></div><div class="lb-sq f"></div></div>
+      </div>
+      <div class="app-name" style="font-size:28px">Uni<span>Asset</span></div>
+    </div>
+    <p class="sp-tagline"><strong>Inventaire &amp; logistique</strong> — suivi du matériel et des laboratoires</p>
+    <div class="sp-progress-wrap"><div class="sp-progress-fill"></div></div>
+    <div class="sp-foot-note">Chargement...</div>
+  </div>
+</div>
+
+<!-- ========== PAGE ACCUEIL ========== -->
+<div class="page" id="home">
+  <div class="h-glow"></div><div class="h-grid"></div>
+  <nav class="hn">
+    <div class="hn-logo">
+      <div class="logo-bars sm">
+        <div class="lb-col"><div class="lb-sq a"></div><div class="lb-sq b"></div></div>
+        <div class="lb-col"><div class="lb-sq c"></div><div class="lb-sq d"></div></div>
+        <div class="lb-col"><div class="lb-sq e"></div><div class="lb-sq f"></div></div>
+      </div>
+      <div class="app-name" style="font-size:16px">Uni<span>Asset</span></div>
+    </div>
+    <div class="hn-right">
+      <div class="hn-status"><div class="hn-dot"></div><span>Service en ligne</span></div>
+      <button class="theme-btn" id="themeBtnHome" onclick="toggleTheme()">🌓</button>
+      <button class="lang-switch" id="langSwitchHome" onclick="toggleLang()">🇫🇷 FR</button>
+    </div>
+  </nav>
+  <div class="h-hero">
+    <div class="h-pill">Espace de connexion</div>
+    <h1 class="h-title">Choisissez votre espace</h1>
+    <p class="h-sub">Trois accès selon votre rôle : logistique, magasin ou laboratoire</p>
+  </div>
+  <div class="cards-row">
+    <div class="rc rc--b" onclick="goLogin('logistique')">
+      <div class="rc-emoji">📊</div>
+      <div class="rc-title">Responsable Logistique</div>
+      <div class="rc-desc">Inventaire global · Validation des demandes · Rapports</div>
+      <div class="rc-btn">ACCÉDER →</div>
+    </div>
+    <div class="rc rc--g" onclick="goLogin('magasinier')">
+      <div class="rc-emoji">📦</div>
+      <div class="rc-title">Magasinier</div>
+      <div class="rc-desc">Enregistrement · Entrées/Sorties · Scan QR · Photo</div>
+      <div class="rc-btn">ACCÉDER →</div>
+    </div>
+    <div class="rc rc--a" onclick="askSpecialite()">
+      <div class="rc-emoji">🔬</div>
+      <div class="rc-title">Responsable Laboratoire</div>
+      <div class="rc-desc">Équipements · Demandes · Planning · Localisation</div>
+      <div class="rc-btn">ACCÉDER →</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== MODAL SPÉCIALITÉ ========== -->
+<div class="spec-overlay" id="specOverlay">
+  <div class="spec-box">
+    <div class="spec-title">🎓 Choisissez votre spécialité</div>
+    <div class="spec-sub">Sélectionnez votre département</div>
+    <div class="spec-grid" id="specGrid"></div>
+    <div class="spec-actions">
+      <button class="spec-cancel" onclick="closeSpec()">Retour</button>
+      <button class="spec-confirm" id="specConfirm" onclick="confirmSpec()" disabled>Suivant →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== MODAL NIVEAU ========== -->
+<div class="level-overlay" id="levelOverlay">
+  <div class="level-box">
+    <div class="level-title">📚 Choisissez votre niveau</div>
+    <div class="level-sub">Sélectionnez votre année d'étude</div>
+    <div class="level-grid" id="levelGrid"></div>
+    <div class="level-actions">
+      <button class="level-cancel" onclick="closeLevel()">Retour</button>
+      <button class="level-confirm" id="levelConfirm" onclick="confirmLevel()" disabled>Valider →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== MODAL CONNEXION ========== -->
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-overlay-inner">
+    <div class="lo-top">
+      <button class="lo-back2" onclick="closeLoginOverlay()">← Retour</button>
+      <button class="theme-btn" onclick="toggleTheme()">🌓</button>
+    </div>
+    <div class="login-card">
+      <div class="lc-welcome">Connexion</div>
+      <div class="lc-role-line">Espace <span id="roleName"></span></div>
+      <div class="fg"><div class="fg-row"><label class="fg-label">EMAIL</label></div><input type="email" id="loginEmail" class="fg-inp" placeholder="exemple@univ.dz"></div>
+      <div class="fg"><div class="fg-row"><label class="fg-label">MOT DE PASSE</label></div><div class="pw-wrap"><input type="password" id="loginPassword" class="fg-inp" placeholder="••••••••"><button type="button" class="pw-eye" onclick="togglePasswordVisibility()">👁</button></div></div>
+      <div style="text-align:left; margin:-5px 0 15px 0;"><span class="fg-forgot" onclick="openForgotPassword()">🔐 Mot de passe oublié ?</span></div>
+      <div class="login-error" id="loginError" style="display:none"></div>
+      <div class="login-blocked" id="loginBlocked" style="display:none"></div>
+      <div class="fg-remember"><input type="checkbox" id="rememberCheck"> <label>Se souvenir de moi</label></div>
+      <button class="submit-btn" onclick="doLogin()">SE CONNECTER →</button>
+      <div class="submit-hint" id="loginHint"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== MODAL MOT DE PASSE OUBLIÉ ========== -->
+<div class="fp-modal" id="fpModal">
+  <div class="fp-container">
+    <div class="fp-header">🔐 Réinitialisation</div>
+    <div id="fpStep1"><p>Entrez votre email</p><input type="email" id="fpEmail" class="fg-inp"><button class="submit-btn" onclick="sendResetCode()" style="margin-top:12px">📨 Envoyer</button></div>
+    <div id="fpStep2" style="display:none"><p>Code : <strong id="fpCodeDisplay"></strong></p><input type="text" id="fpCode" placeholder="Code" class="fg-inp" maxlength="6"><input type="password" id="fpNewPassword" placeholder="Nouveau mot de passe (min 8)" class="fg-inp"><input type="password" id="fpConfirmPassword" placeholder="Confirmer" class="fg-inp"><button class="submit-btn" onclick="resetPassword()" style="margin-top:12px">✅ Réinitialiser</button></div>
+    <div id="fpStep3" style="display:none;text-align:center"><p style="color:var(--success)">✅ Succès !</p><button class="submit-btn" onclick="closeFpModal()">Retour</button></div>
+    <button class="fp-close" onclick="closeFpModal()">✕</button>
+  </div>
+</div>
+
+<!-- ========== DASHBOARD ========== -->
+<div class="page" id="dashboard" style="flex-direction:row">
+  <div class="sb">
+    <div class="sb-top">
+      <div class="logo-bars sm">
+        <div class="lb-col"><div class="lb-sq a"></div><div class="lb-sq b"></div></div>
+        <div class="lb-col"><div class="lb-sq c"></div><div class="lb-sq d"></div></div>
+        <div class="lb-col"><div class="lb-sq e"></div><div class="lb-sq f"></div></div>
+      </div>
+      <div class="app-name" style="font-size:15px">Uni<span>Asset</span></div>
+    </div>
+    <div class="sb-user">
+      <div class="sb-user-row">
+        <div class="sb-av" id="userAvatar">👤</div>
+        <div><div class="sb-uname" id="userName">—</div><div class="sb-urole" id="userRole"></div></div>
+      </div>
+    </div>
+    <nav class="sb-nav" id="sideNav"></nav>
+    <div class="sb-foot">
+      <button class="theme-btn" onclick="toggleTheme()">🌓 Thème</button>
+      <button class="lang-switch" onclick="toggleLang()">🇫🇷 FR</button>
+      <button class="sb-logout" onclick="logout()">🚪 Déconnexion</button>
+    </div>
+  </div>
+  <div class="main-panel">
+    <div class="mhd">
+      <div class="mbc"><span class="mbc-l" id="currentPageTitle">Tableau de bord</span></div>
+      <div class="mhd-btns">
+        <div style="position:relative">
+          <button class="mhd-btn notif-btn" id="notifBtn" onclick="toggleNotifPanel()">🔔<span id="notifBadge" class="notif-badge hidden">0</span></button>
+          <div class="notif-panel" id="notifPanel">
+            <div class="notif-hd"><div><div class="notif-hd-t">🔔 Notifications</div><div class="notif-hd-sub">Centre d'alertes</div></div><button class="notif-clear" onclick="clearAllNotifs()">Tout lire</button></div>
+            <div class="notif-list" id="notifList"></div>
+          </div>
+        </div>
+        <button class="mhd-btn" onclick="openGuide()">📖 Guide IA</button>
+        <button class="mhd-btn" onclick="openVoiceCommand()">🎤 Commande vocale</button>
+        <button class="mhd-btn mhd-primary" onclick="openActionModal()">+ Action</button>
+      </div>
+    </div>
+    <div class="mbody" id="mainContent"></div>
+  </div>
+</div>
+
+<!-- ========== CHAT WINDOW (bulle en bas à droite) ========== -->
+<div class="chat-window" id="chatWindow">
+  <div class="chat-header"><span>💬 Messages</span><button onclick="toggleChat()">✕</button></div>
+  <div class="chat-conversations">
+    <button class="conv-btn active" data-conv="all" onclick="loadConversation('all')">👥 Tous</button>
+    <button class="conv-btn" data-conv="logistique" onclick="loadConversation('logistique')">📊 Logistique</button>
+    <button class="conv-btn" data-conv="magasinier" onclick="loadConversation('magasinier')">📦 Magasinier</button>
+    <button class="conv-btn" data-conv="laboratoire" onclick="loadConversation('laboratoire')">🔬 Labos</button>
+  </div>
+  <div class="chat-messages" id="chatMessages"></div>
+  <div class="chat-input-area">
+    <div class="chat-attachments">
+      <button class="chat-attach-btn" onclick="document.getElementById('chatFileInput').click()">📎</button>
+      <button class="chat-attach-btn" onclick="takeChatPhoto()">📷</button>
+      <button class="chat-attach-btn" id="voiceRecordBtn" onclick="toggleVoiceRecording()">🎙️</button>
+    </div>
+    <select id="chatRecipient" class="chat-select">
+      <option value="all">👥 Tous</option>
+      <option value="logistique">📊 Logistique</option>
+      <option value="magasinier">📦 Magasinier</option>
+      <option value="laboratoire">🔬 Laboratoire</option>
+    </select>
+    <input type="text" id="chatInput" class="chat-input" placeholder="Écrivez votre message...">
+    <button class="chat-send" onclick="sendMessage()">Envoyer</button>
+  </div>
+  <input type="file" id="chatFileInput" style="display:none" accept="image/*">
+</div>
+
+<!-- ========== VOICE RECORDING PANEL ========== -->
+<div class="voice-recording-panel" id="voiceRecordingPanel" style="display:none">
+  <div class="voice-recording-content">
+    <div class="voice-timer" id="voiceTimer">0:00</div>
+    <div class="voice-wave"><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="voice-buttons"><button class="voice-stop-btn" onclick="stopVoiceRecording()">⏹️ Arrêter</button><button class="voice-cancel-btn" onclick="cancelVoiceRecording()">Annuler</button></div>
+  </div>
+</div>
+
+<!-- ========== GUIDE IA MODAL ========== -->
+<div class="guide-modal" id="guideModal">
+  <div class="guide-box">
+    <div class="guide-header"><span>🤖 Assistant IA UniAsset</span><button onclick="closeGuide()">✕</button></div>
+    <div class="guide-categories" id="guideCategories"></div>
+    <div class="guide-questions" id="guideQuestions"></div>
+    <div class="guide-response" id="guideResponse"></div>
+    <div class="guide-input-area"><input type="text" id="guideInput" placeholder="Posez votre question..." class="guide-input"><button class="guide-send" onclick="askAI()">Envoyer</button></div>
+  </div>
+</div>
+
+<!-- ========== CARTE INTERACTIVE ========== -->
+<div class="campus-modal" id="campusModal">
+  <div class="campus-box"><div class="campus-header"><span>🗺️ Plan de l'Université</span><button onclick="closeCampusMap()">✕</button></div><div id="campusMap" style="height:400px;border-radius:12px"></div><div id="routeInfo" class="route-info"></div></div>
+</div>
+
+<!-- ========== LOCALISATION MODAL ========== -->
+<div class="loc-modal" id="locModal">
+  <div class="loc-box"><div class="loc-header"><span>📍 Localisation des équipements</span><button onclick="closeLocModal()">✕</button></div><div id="locMap" style="height:300px;border-radius:12px"></div><div id="locInfo"></div><div class="loc-add"><input type="text" id="newEquipName" placeholder="Nom"><input type="text" id="newEquipLoc" placeholder="Localisation"><button class="btn-primary" onclick="addEquipementLocation()">➕ Ajouter</button></div></div>
+</div>
+
+<!-- ========== SCAN QR MODAL ========== -->
+<div class="scan-modal" id="scanModal">
+  <div class="scan-box"><div class="scan-header"><span>📷 Scanner QR Code</span><button onclick="closeScanModal()">✕</button></div><div class="scan-area"><div class="scan-placeholder" id="scanPlaceholder">📱 Appareil photo prêt</div><div id="qr-reader" style="width:100%; display:none;"></div></div><div class="scan-result" id="scanResult"></div><div class="scan-actions"><button class="btn-primary" onclick="startCamera()">Démarrer scan</button><button class="btn-secondary" onclick="stopCamera()">Arrêter</button></div></div>
+</div>
+
+<!-- ========== PHOTO MODAL ========== -->
+<div class="photo-modal" id="photoModal">
+  <div class="photo-box"><div class="photo-header"><span>📸 Prendre une photo</span><button onclick="closePhotoModal()">✕</button></div><div class="photo-area"><video id="video" autoplay playsinline style="width:100%;border-radius:12px;"></video><canvas id="canvas" style="display:none;"></canvas><img id="photoPreview" style="width:100%;border-radius:12px;display:none;"></div><div class="photo-actions"><button class="btn-primary" onclick="takePhoto()">📸 Prendre</button><button class="btn-secondary" onclick="retakePhoto()">⟳ Reprendre</button><button class="btn-success" onclick="savePhoto()">💾 Sauvegarder</button></div></div>
+</div>
+
+<!-- ========== RÉCEPTION MODAL ========== -->
+<div class="reception-modal" id="receptionModal">
+  <div class="reception-box"><div class="reception-header"><span>📥 Réceptionner un équipement</span><button onclick="closeReceptionModal()">✕</button></div><div class="reception-form"><input type="text" id="recRef" placeholder="Référence"><input type="text" id="recName" placeholder="Nom"><input type="number" id="recQty" placeholder="Qté" value="1"><select id="recLab"><option>Informatique</option><option>Biologie</option><option>Chimie</option><option>Électronique</option><option>Physique</option><option>GPM</option></select><select id="recNiveau"><option>L1</option><option>L2</option><option>L3</option><option>M1</option><option>M2</option></select><input type="text" id="recLoc" placeholder="Localisation"><input type="number" id="recVal" placeholder="Valeur"><button class="btn-primary" onclick="takeReceptionPhoto()">📸 Prendre photo</button><button class="btn-success" onclick="saveReception()">✅ Valider</button><button class="btn-primary" onclick="generateBonReception()">🖨️ Bon PDF</button></div></div>
+</div>
+
+<!-- ========== DEMANDE MODAL ========== -->
+<div class="demande-modal" id="demandeModal">
+  <div class="demande-box"><div class="demande-header"><span>📝 Nouvelle demande</span><button onclick="closeDemandeModal()">✕</button></div><div class="demande-form"><input type="text" id="demTitre" placeholder="Objet"><select id="demType"><option>Achat</option><option>Remplacement</option><option>Réparation</option></select><select id="demPrio"><option>Normale</option><option>Haute</option><option>Urgente</option></select><textarea id="demJustif" rows="3" placeholder="Justification..."></textarea><button class="btn-success" onclick="submitDemande()">📨 Envoyer</button></div></div>
+</div>
+
+<!-- ========== TICKET PANNE MODAL ========== -->
+<div class="ticket-modal" id="ticketModal">
+  <div class="ticket-box"><div class="ticket-header"><span>🔧 Ticket de panne</span><button onclick="closeTicketModal()">✕</button></div><div class="ticket-form"><select id="ticketEquip" class="ticket-input"></select><select id="ticketPriority" class="ticket-input"><option value="low">🟢 Faible</option><option value="med">🟠 Moyenne</option><option value="high">🔴 Urgente</option></select><textarea id="ticketDesc" rows="3" placeholder="Description..."></textarea><button class="btn-success" onclick="submitTicket()">📨 Envoyer</button></div></div>
+</div>
+
+<!-- ========== BADGE ÉTUDIANT MODAL ========== -->
+<div class="badge-modal" id="badgeModal">
+  <div class="badge-box"><div class="badge-header"><span>🎓 Badge étudiant QR</span><button onclick="closeBadgeModal()">✕</button></div><div class="badge-content"><div class="badge-info" id="badgeInfo"></div><div id="studentQR" class="badge-qr"></div><button class="btn-primary" onclick="printBadge()">🖨️ Imprimer</button></div></div>
+</div>
+
+<!-- ========== CLASSEMENT LABOS MODAL ========== -->
+<div class="ranking-modal" id="rankingModal">
+  <div class="ranking-box"><div class="ranking-header"><span>🏆 Classement des laboratoires</span><button onclick="closeRankingModal()">✕</button></div><div id="rankingList" class="ranking-list"></div></div>
+</div>
+
+<!-- ========== HISTORIQUE MODAL ========== -->
+<div class="history-modal" id="historyModal">
+  <div class="history-box"><div class="history-header"><span>📜 Historique complet</span><button onclick="closeHistoryModal()">✕</button></div><div class="history-timeline" id="historyTimeline"></div></div>
+</div>
+
+<!-- ========== MODIFICATION ÉQUIPEMENT MODAL ========== -->
+<div class="mv" id="mv"><div class="mbox" id="mbox"></div></div>
+
+<!-- ========== PDF OVERLAY ========== -->
+<div class="pdf-overlay" id="pdfOverlay" onclick="if(event.target===this)closePDF()"><div class="pdf-box" id="pdfBox"></div></div>
+
+<!-- ========== TOAST ========== -->
+<div id="toastMsg" class="toast"></div>
+
+<!-- ========== GOOGLE TRANSLATE ========== -->
+<div id="google_translate_element" style="display:none;"></div>
+
+<script src="script.js"></script>
+</body>
+          </html>
